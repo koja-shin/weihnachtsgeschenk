@@ -1,0 +1,29 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geschenk-Generator</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;background:#101d32;color:#fff1d9;max-width:680px;margin:32px auto;padding:0 18px}h1{color:#f3cf86}label{display:block;margin:16px 0 5px}input,textarea,button{font:inherit;border-radius:8px;padding:10px;box-sizing:border-box}input,textarea{width:100%;background:#fff;color:#172135;border:1px solid #bbb}button{background:#f3cf86;color:#241a0d;border:0;cursor:pointer;margin:8px 4px 0 0}button:disabled{opacity:.5;cursor:default}code{overflow-wrap:anywhere}#result{border:1px solid #c9a663;padding:16px;border-radius:12px;margin-top:20px}small{color:#d4dce9}</style>
+<h1>🎁 Geschenk-Generator</h1><p>Nur für dich als Ersteller. Lokal im Browser öffnen; es wird nichts automatisch hochgeladen.</p>
+<form id="form"><label for="base">Adresse deiner veröffentlichten Seite</label><input id="base" type="url" placeholder="https://DEIN-NUTZERNAME.github.io/weihnachtsgeschenk/" required>
+<label for="name">Name des Beschenkten</label><input id="name" required maxlength="100" placeholder="Anna">
+<label for="msg">Persönliche Weihnachtsbotschaft</label><textarea id="msg" rows="5" required>Frohe Weihnachten! Möge dieses kleine Geschenk dir ein Lächeln ins Gesicht zaubern.</textarea>
+<label for="audio">Deine MP3-Datei</label><input id="audio" type="file" accept=".mp3,audio/mpeg" required>
+<button type="submit">Geschenk vorbereiten</button></form>
+<section id="result" hidden><h2>Dein Geschenk ist vorbereitet</h2><p>1. Beide Dateien herunterladen und bei GitHub in die angegebenen Ordner hochladen.</p>
+<button id="json" type="button">Nachricht als JSON herunterladen</button><button id="mp3" type="button">MP3 mit Geschenkcode herunterladen</button>
+<p id="paths"></p><p>2. Nach dem Hochladen diesen persönlichen Link verschicken:</p><input id="link" readonly aria-label="Persönlicher Geschenklink"><button id="copy" type="button">Link kopieren</button><p id="feedback" role="status"></p></section>
+<p><small>Hinweis: Die Links sind nicht auf einzelne Personen beschränkt. Wer den Link kennt, kann das Geschenk öffnen. Öffentliche GitHub-Dateien sind grundsätzlich für alle zugänglich.</small></p>
+<script>
+'use strict';
+const $=id=>document.getElementById(id); let current=null;
+function save(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+$('form').addEventListener('submit',e=>{e.preventDefault();try{
+const base=new URL($('base').value);if(base.protocol!=='https:'||base.search||base.hash)throw Error('Bitte eine HTTPS-Seitenadresse ohne Parameter oder Fragment eingeben.');
+if(!base.pathname.endsWith('/'))base.pathname+='/';
+const name=$('name').value.trim(),message=$('msg').value.trim(),file=$('audio').files[0];
+if(!name||!message||!file||!file.name.toLowerCase().endsWith('.mp3'))throw Error('Bitte Name, Nachricht und eine MP3-Datei angeben.');
+if(!window.crypto||!crypto.getRandomValues)throw Error('Sichere Zufallszahlen sind in diesem Browser nicht verfügbar. Bitte einen aktuellen Browser verwenden.');
+const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);const code=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+base.searchParams.set('gift',code);current={code,file,data:{name,message}};$('link').value=base.href;$('paths').textContent='Ordner: gifts/'+code+'.json und assets/'+code+'.mp3';$('feedback').textContent='';$('result').hidden=false;
+}catch(err){$('result').hidden=true;current=null;alert(err.message);}});
+$('json').onclick=()=>{if(current)save(new Blob([JSON.stringify(current.data,null,2)],{type:'application/json'}),current.code+'.json');};
+$('mp3').onclick=()=>{if(current)save(current.file,current.code+'.mp3');};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);$('feedback').textContent='Link kopiert.';}catch(e){$('link').focus();$('link').select();$('feedback').textContent='Bitte den markierten Link manuell kopieren.';}};
+</script></html>
